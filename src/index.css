@@ -1,0 +1,500 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Fresh theme tokens — CSS variables consumed by Tailwind utility
+   classes declared in `tailwind.config.ts`. The variables exist at
+   `:root` so any `bg-fresh-*` / `text-fresh-*` utility resolves to a
+   safe default even when the operator has not flipped the theme,
+   then get overridden under `[data-theme="fresh"]` to deliver the
+   Fresh palette. One `<html data-theme="fresh">` switch flips every
+   token at once with no React re-render of consumers.
+
+   Documented in the 2026-05-24 Fresh theme + IA roadmap brief, Cut 1.
+
+   At root the variables hold values that read sensibly on the
+   existing Classic ink-on-paper surface — deep ink on near-paper
+   with the Classic accent green standing in for the electric lime —
+   so a Classic-tagged component that happens to use a fresh-* token
+   does not visually shout. */
+:root {
+  --fresh-surface-base: #f7f6f1;
+  --fresh-surface-raised: #ffffff;
+  --fresh-surface-glass: rgba(15, 20, 25, 0.04);
+  --fresh-surface-edge: rgba(15, 20, 25, 0.10);
+  --fresh-text-primary: #0f1419;
+  --fresh-text-secondary: #6b7280;
+  --fresh-text-tertiary: #9ca3af;
+  --fresh-text-inverse: #f7f6f1;
+  --fresh-accent-primary: #2d6a4f;
+  --fresh-accent-secondary: #6366f1;
+  --fresh-accent-warning: #b45309;
+  --fresh-accent-danger: #b91c1c;
+  --fresh-anchor-glow: #f59e0b;
+  --fresh-mycelium-glow: #0e7490;
+}
+
+/* The Fresh palette itself — deep neutral with electric accents,
+   Liquid-Glass-style translucent surfaces, audience-targeted at
+   late-2025 / 2026 visual trends. Activated by setting
+   `<html data-theme="fresh">` from the `useFreshTheme` hook. */
+[data-theme='fresh'] {
+  /* 2026-05-24 polish: bump the base a touch toward warm plum and
+     the raised surface toward neutral-with-violet-undertone so the
+     dark stops reading as pure-black and starts reading as the
+     "deep neutral with electric accents" the brief actually
+     describes. Edge hairline picks up the lavender accent at a
+     subtle alpha so every card edge under Fresh carries a hint
+     of the supporting hue, not just the cards I touched explicitly. */
+  --fresh-surface-base: #0c0a13;
+  --fresh-surface-raised: #18161f;
+  --fresh-surface-glass: rgba(255, 255, 255, 0.06);
+  --fresh-surface-edge: rgba(167, 139, 250, 0.18);
+  --fresh-text-primary: #f4f4f5;
+  --fresh-text-secondary: #a1a1aa;
+  --fresh-text-tertiary: #71717a;
+  --fresh-text-inverse: #0b0c0f;
+  /* 2026-05-25 polish: tone the accent primary down a notch from
+     the brilliant #c0fc4d (neon yellow-green) toward #9be63d
+     (clearer bright green, less aggressive). Operator surfaced
+     the lime CTAs as "too bright" — slightly cooler hue + lower
+     yellow content keeps the energy without dominating the
+     screen. The dark-on-lime button language stays intact since
+     fresh-text-inverse remains the paired text color. */
+  --fresh-accent-primary: #9be63d;
+  --fresh-accent-secondary: #a78bfa;
+  --fresh-accent-warning: #fbbf24;
+  --fresh-accent-danger: #f87171;
+  --fresh-anchor-glow: #f59e0b;
+  --fresh-mycelium-glow: #22d3ee;
+
+  /* Classic --paper / --ink / --muted tokens are read by the
+     inline body styles in index.html (background: var(--paper);
+     color: var(--ink);) so the page itself paints theme-aware
+     without touching the Tailwind hex literals every Classic
+     component still relies on. Swapping these three under
+     [data-theme="fresh"] is what flips the page from cream-on-
+     cream to the dark-aurora-adjacent surface the brief promised.
+     Pure Tailwind utilities like `bg-paper` / `text-ink` keep
+     their hardcoded values — only the inline-body and any other
+     consumer that explicitly reads var(--paper)/var(--ink) flips. */
+  --paper: #0c0a13;
+  --ink: #f4f4f5;
+  --muted: #a1a1aa;
+}
+
+/* Subtle lavender + lime + cyan atmospheric bloom on the always-on
+   home surface under Fresh. Less saturated and unanimated compared
+   to fresh-aurora-bg (which the landing surface uses) so the home
+   stays readable during long reading sessions, but the radial
+   colour gives the page depth and ties it to the brief's "digital
+   lavender supporting role." 2026-05-24 polish lifted the lavender
+   stop from 14% -> 22%, the lime from 8% -> 13%, and added a third
+   cyan stop at the top-right so the composition stops feeling
+   bottom-heavy. The image attaches to the html element so it does
+   not scroll out of frame as the operator moves through long
+   journal lists. */
+html[data-theme='fresh'] {
+  background:
+    radial-gradient(
+      circle at 12% 6%,
+      rgba(167, 139, 250, 0.22) 0%,
+      transparent 44%
+    ),
+    radial-gradient(
+      circle at 88% 92%,
+      rgba(192, 252, 77, 0.13) 0%,
+      transparent 46%
+    ),
+    radial-gradient(
+      circle at 96% 8%,
+      rgba(34, 211, 238, 0.09) 0%,
+      transparent 38%
+    ),
+    #0c0a13;
+  background-attachment: fixed;
+}
+html[data-theme='fresh'] body {
+  background: transparent;
+}
+
+/* Classic section headers under Fresh pick up a small lavender
+   dot before the label so the "accents throughout" feel lands on
+   every tab without having to touch each section's JSX. Targets
+   only the h2.text-muted shape Classic sections use; Fresh-styled
+   components use text-fresh-text-* and are not matched. */
+html[data-theme='fresh'] h2.text-muted::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fresh-accent-secondary);
+  margin-right: 8px;
+  vertical-align: middle;
+  box-shadow: 0 0 10px rgba(167, 139, 250, 0.6);
+}
+
+/* CROSS-CUTTING FRESH OVERRIDES FOR CLASSIC SURFACES.
+
+   Many Classic-era components hardcode the Tailwind utilities
+   bg-white / bg-paper for card body, border-ink/N for borders,
+   text-ink for primary text, text-muted for secondary. Under
+   [data-theme="fresh"] those hex literals from tailwind.config
+   become illegible on the dark body — white cards floating on
+   a dark page, near-black text invisible inside them. Operator
+   verified this directly: "All five tabs have the white
+   background you only fixed one of them."
+
+   Touching every card component would mean editing fifteen-plus
+   files (IdentityCard, AttestationCard, MembershipCard,
+   JournalCard, JournalTabs, ClassicConnections, LatticePanel,
+   the inline officials/members lists in HomeScreen, and so on).
+   The sweep below is a single targeted CSS rule set that catches
+   the Classic surface vocabulary on container elements only —
+   div, li, section, article, button, ul, blockquote — so form
+   inputs keep their explicit bg-white-on-dark contrast.
+
+   Element-scoped selectors plus attribute-substring matching on
+   the Tailwind class names beats Tailwind's class-only
+   specificity (0,0,2,2 vs 0,0,1,0) so the override wins without
+   !important. The :where() / :is() families let the rule list
+   stay compact.
+
+   The shadow uses a two-stop recipe — a soft outer for the
+   lift, a tighter inner for definition — so every Classic card
+   under Fresh now reads as an elevated raised tile against the
+   deep neutral body.
+
+   label, details, header and p joined the list 2026-11-30 (operator's
+   screenshot: "Share a proof" field rows are <label>s, so they stayed
+   white with light text on them); a joined the same day (the Identity
+   tab's "Show my proof" box is a <Link>). */
+html[data-theme='fresh'] :is(div, li, section, article, button, ul, blockquote, label, details, header, p, a)[class~="bg-white"],
+html[data-theme='fresh'] :is(div, li, section, article, button, ul, blockquote, label, details, header, p, a)[class*="bg-white/"],
+html[data-theme='fresh'] :is(div, li, section, article, button, ul, blockquote, label, details, header, p, a)[class~="bg-paper"],
+html[data-theme='fresh'] :is(div, li, section, article, button, ul, blockquote, label, details, header, p, a)[class*="bg-paper/"] {
+  background-color: var(--fresh-surface-raised);
+  border-color: var(--fresh-surface-edge);
+  box-shadow:
+    0 16px 38px -16px rgba(50, 22, 90, 0.55),
+    0 2px 10px -2px rgba(0, 0, 0, 0.45);
+}
+
+/* Border-ink/N borders collapse to a subtle white-alpha hairline
+   so the card edge still defines the shape on the dark body. */
+html[data-theme='fresh'] [class*="border-ink"] {
+  border-color: var(--fresh-surface-edge);
+}
+
+/* Pastel info banners (bg-amber-50 / bg-emerald-50 / bg-red-50)
+   keep their semantic hue intent but step the value down to a
+   low-alpha tint so they read as tinted dark cards rather than
+   bright pastel lozenges on the dark body. The matching border
+   colors swap to a matching alpha so the banner edge stays
+   visible. 2026-05-25 polish: text colors dropped from the
+   -300 pastels (#6ee7b7 / #fcd34d / #fca5a5) to the -200 paler
+   tones — operator surfaced the original values as "way too
+   bright for text colors" on the Presence Detail surface. The
+   -200 tones keep semantic identity (clearly green / amber /
+   red) but read calmly on the dark body. */
+html[data-theme='fresh'] [class*="bg-amber-50"] {
+  background-color: rgba(245, 158, 11, 0.10);
+  color: #fde68a;
+}
+html[data-theme='fresh'] [class*="border-amber-200"] {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+html[data-theme='fresh'] [class*="bg-emerald-50"] {
+  background-color: rgba(34, 197, 94, 0.10);
+  color: #a7f3d0;
+}
+html[data-theme='fresh'] [class*="border-emerald-200"] {
+  border-color: rgba(34, 197, 94, 0.35);
+}
+html[data-theme='fresh'] [class*="bg-red-50"] {
+  background-color: rgba(220, 38, 38, 0.10);
+  color: #fecaca;
+}
+html[data-theme='fresh'] [class*="border-red-200"] {
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+/* Explicit text-emerald-N / text-amber-N / text-red-N classes
+   (used throughout PresenceDetailModal, MarkPresenceModal, and
+   the anchor/error-state badges across the wallet) carry Tailwind
+   hex literals like emerald-900 #064e3b that are dark-on-dark and
+   barely visible under Fresh. Operator: "Presence still way too
+   bright for text colors." Map every variant to the same calm
+   -200 paler tone the inherited bg-color cascade uses above so a
+   tinted banner stays internally consistent: bg-emerald-50 + a
+   text-emerald-800 child both render as the same #a7f3d0 instead
+   of one inherited bright pastel and one explicit dark-on-dark. */
+html[data-theme='fresh'] [class*="text-emerald-"] {
+  color: #a7f3d0;
+}
+html[data-theme='fresh'] [class*="text-amber-"] {
+  color: #fde68a;
+}
+html[data-theme='fresh'] [class*="text-red-"] {
+  color: #fecaca;
+}
+
+/* Classic text colours. text-ink (near-black) and text-muted
+   (slate gray) swap to the Fresh text scale so any Classic
+   component nested under Fresh reads correctly. Fresh-styled
+   components use text-fresh-text-* and are not affected. */
+html[data-theme='fresh'] .text-ink {
+  color: var(--fresh-text-primary);
+}
+html[data-theme='fresh'] .text-muted {
+  color: var(--fresh-text-secondary);
+}
+/* Tailwind opacity variants (text-ink/70, text-ink/75, ...) are
+   distinct class names from .text-ink and were not caught by the
+   bare-class override above. Result: WalletGuide and other Classic
+   surfaces that lean on text-ink/75 for body prose rendered as
+   dark-with-alpha text on the Fresh dark body — effectively
+   invisible. Operator surfaced this directly: "Guide text is not
+   visible it has a bug." The substring match below catches every
+   text-ink/N variant; the opacity gets collapsed to the solid
+   --fresh-text-primary, which is the right trade for readability. */
+html[data-theme='fresh'] [class*="text-ink/"] {
+  color: var(--fresh-text-primary);
+}
+
+/* Classic primary buttons hardcode bg-ink + text-paper for the
+   dark CTA. Under Fresh the bg-ink hex (#0f1419) sits on the
+   fresh-surface-raised (#18161f) section bodies as a near-
+   identical near-black blob and the button visually disappears.
+   Operator: "Can't see the relay button plot." Flip bg-ink on
+   button elements to the Fresh accent primary so the CTA reads
+   as the dark-on-lime button the Fresh design language uses
+   everywhere else; paired text-paper flips to inverse so
+   contrast follows.
+
+   IMPORTANT — this rule is button-scoped (NOT div-scoped) on
+   purpose. Every modal in the wallet uses <div ... bg-ink/40>
+   as a backdrop overlay to darken the page; if div is included
+   here the modal backdrops all turn lime green and the modal
+   becomes a neon flashbang instead of a darkening.
+
+   Also IMPORTANT — the [class~="bg-ink"] exact-word match is
+   used deliberately and the prior [class*="bg-ink/"] substring
+   form has been removed. The substring form matched Tailwind's
+   pseudo-variant classes like `hover:bg-ink/5` (used on the
+   Guide tab buttons for their non-active state) and flipped
+   their default background to lime — combined with text-ink/70
+   that the Fresh override paints light, the inactive Guide tabs
+   rendered as white-on-lime and looked invisible. Operator:
+   "Text on guide tabs only visible when clicked on." Exact-word
+   match catches the solid `bg-ink` CTA buttons (Save relays,
+   Continue, etc.) without sweeping in opacity / pseudo-variants. */
+html[data-theme='fresh'] button[class~="bg-ink"] {
+  background-color: var(--fresh-accent-primary);
+}
+html[data-theme='fresh'] button[class~="text-paper"] {
+  color: var(--fresh-text-inverse);
+}
+
+/* Form inputs under Fresh inherit the light body color (set on
+   <body> in index.html via var(--ink) which Fresh flips to light)
+   but keep their Tailwind bg-white. Result: light text on a white
+   field = invisible. Operator: "Boxes on the settings page still
+   has white, and you can't see the letters." Inputs / textareas /
+   selects don't belong to the section-element override list so a
+   bg-white on them stays white; explicit rule below flips them to
+   the dark fresh-surface-base with light fresh-text-primary so
+   typing into Settings reads correctly. Border picks up the
+   shared fresh-surface-edge for visual consistency with cards. */
+html[data-theme='fresh'] :is(input, textarea, select)[class~="bg-white"],
+html[data-theme='fresh'] :is(input, textarea, select)[class*="bg-white/"] {
+  background-color: var(--fresh-surface-base);
+  color: var(--fresh-text-primary);
+  border-color: var(--fresh-surface-edge);
+}
+/* Classic text-accent (forest green #2d6a4f from tailwind.config)
+   is the eyebrow / action-link colour on Classic surfaces. Under
+   Fresh that hex literal renders as dim green on the dark body
+   and is hard to read — operator surfaced this directly on the
+   in-person handshake step indicator. Swap to the lavender
+   supporting accent so eyebrow text and inline action links read
+   at full contrast under Fresh without touching each call site. */
+html[data-theme='fresh'] .text-accent {
+  color: var(--fresh-accent-secondary);
+}
+
+/* Inputs / textareas / selects keep their explicit bg-white
+   styling so focus contrast survives on the dark body — they
+   are excluded from the surface rule above by element tag. */
+
+/* iOS Safari / Chrome autofill text rendering. When the system
+   autofills an email or password field, the browser overrides
+   the field's background and text-fill color with its own pair
+   — on iOS Safari in dark mode it paints near-white text on its
+   own near-white autofill background, which renders the typed /
+   autofilled email as invisible. Operator: "Email field on sign
+   up is white can't see words." The override below paints autofill
+   text with the theme's primary text colour and forces an opaque
+   inset box-shadow as the visible background so contrast holds.
+   The variables resolve per-theme via the :root / [data-theme="fresh"]
+   blocks above, so one rule covers Classic and Fresh. The 9999s
+   background-color transition is the well-known trick to defer
+   the browser's own background-color animation past the user's
+   plausible session lifetime, keeping the inset shadow as the
+   visible surface. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--fresh-text-primary) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--fresh-surface-raised) inset !important;
+  caret-color: var(--fresh-text-primary) !important;
+  transition: background-color 9999s ease-in-out 0s !important;
+}
+
+/* iOS Safari zoom-prevention. iOS auto-zooms on tap whenever a form
+   field's font-size is below 16px, and once the page is zoomed a
+   position:fixed modal lands relative to the layout viewport while
+   the user sees the visual viewport — the result is a modal that
+   appears off-center or clipped at the screen edge.
+
+   The !important alone is NOT enough — Tailwind's `.text-sm`
+   readability rule below also carries !important AND has higher
+   specificity (0,0,1,0) than a bare element selector (0,0,0,1).
+   When both rules carry !important, normal specificity is the
+   tie-breaker, and `.text-sm` wins, leaving textareas tagged
+   text-sm at 15 px — under the 16 px zoom threshold. Operator
+   surfaced this directly: "When you type in text box for messages
+   it resizes whole screen. Have to rezoom after." The compound
+   `input[class], textarea[class], select[class]` selectors bump
+   our specificity to (0,0,1,1), beating `.text-sm` (0,0,1,0)
+   while still preventing the zoom on bare-element form fields. */
+input,
+textarea,
+select,
+input[class],
+textarea[class],
+select[class] {
+  font-size: 16px !important;
+}
+
+/* Safety net against horizontal scroll. Any single child wider than
+   the viewport (long unwrapped pubkey, oversize QR, table) would
+   otherwise let the user swipe horizontally — and a fixed modal
+   anchored to inset-0 then appears shifted off-screen. Hiding body
+   overflow-x keeps the visible viewport and the layout viewport
+   aligned for fixed-position children. Per-component overflow is
+   still up to each component. */
+html,
+body {
+  overflow-x: hidden;
+}
+
+/* Readability bump for iPhone (and everywhere else). Tailwind's
+   text-xs defaults to 12px and text-sm to 14px — both fine on a
+   desktop monitor at half-arm's-length, both genuinely hard to
+   read on a 6-inch phone held at arm's length. The operator
+   surfaced this directly: "Small and hard to read on iPhone.
+   Pretty much everywhere. Guide too."
+
+   The wallet uses text-xs and text-sm extensively for body prose
+   (184 occurrences of text-xs alone). Touching each call site is
+   wrong; one rule here lifts every tier at once.
+
+   text-xs: 12px → 14px with proportional leading.
+   text-sm: 14px → 15px with proportional leading.
+
+   !important again because Tailwind's utilities are class
+   selectors at equal specificity — source order plus !important
+   makes the override stick regardless of where the call sites
+   land in the cascade. Leading is bumped alongside size so
+   multi-line prose stays comfortably loose. */
+.text-xs {
+  font-size: 0.875rem !important;
+  line-height: 1.4 !important;
+}
+
+.text-sm {
+  font-size: 0.9375rem !important;
+  line-height: 1.55 !important;
+}
+
+/* Login-input text legibility on the always-dark aurora surface.
+   The Fresh login + onboarding inputs (email, name, passphrase,
+   compose) sit on .fresh-aurora-bg, which is unconditionally dark.
+   Their text relies on the --fresh-text-primary token resolving to
+   the LIGHT value — but that only happens when <html data-theme="fresh">
+   is set. On the pre-auth login surface the attribute is applied by
+   useDeviceTheme AFTER React mounts, and on the very first paint (or
+   if the device theme resolved to classic while the Fresh shell still
+   rendered) the token falls back to the :root LIGHT-MODE value
+   (#0f1419, near-black) — dark text on a dark background, invisible.
+   Operator field-test 2026-05-31: "the text you type on email" cannot
+   be seen. Pin light text + caret + autofill fill for every input on
+   the aurora surface directly, independent of the theme attribute, so
+   typed text is always legible regardless of paint timing. */
+.fresh-aurora-bg :is(input, textarea, select) {
+  color: #f4f4f5 !important;
+  -webkit-text-fill-color: #f4f4f5 !important;
+  caret-color: #9be63d !important;
+}
+.fresh-aurora-bg :is(input, textarea, select)::placeholder {
+  color: #71717a !important;
+  -webkit-text-fill-color: #71717a !important;
+}
+
+/* Aurora-drift background for the Fresh landing surface. Replaces
+   the Classic float-glows (the two `animate-float` blurred orbs in
+   `WalletGuide`) with a slow gradient sweep across deep neutrals
+   plus the electric-lime and digital-lavender accents. The hue
+   stops are placed at the corners so the eye reads diagonal motion
+   instead of horizontal banding. `prefers-reduced-motion` halts
+   the animation but keeps the still gradient — accessibility
+   floor that is non-negotiable per the brief. Pure CSS so no JS
+   bytes ride this — the surface paints on first frame. */
+.fresh-aurora-bg {
+  background: radial-gradient(
+      at 18% 12%,
+      rgba(192, 252, 77, 0.18) 0%,
+      transparent 42%
+    ),
+    radial-gradient(
+      at 82% 88%,
+      rgba(167, 139, 250, 0.22) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      at 8% 92%,
+      rgba(34, 211, 238, 0.10) 0%,
+      transparent 38%
+    ),
+    linear-gradient(
+      135deg,
+      #0a0b0e 0%,
+      #0b0c0f 35%,
+      #0d1014 70%,
+      #0b0c0f 100%
+    );
+  background-size: 220% 220%, 220% 220%, 220% 220%, 100% 100%;
+  background-position: 0% 0%, 100% 100%, 0% 100%, 0% 0%;
+  animation: fresh-aurora 22s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh-aurora-bg {
+    animation: none;
+  }
+}
+
+@keyframes fresh-aurora {
+  0%,
+  100% {
+    background-position: 0% 0%, 100% 100%, 0% 100%, 0% 0%;
+  }
+  50% {
+    background-position: 100% 100%, 0% 0%, 100% 0%, 0% 0%;
+  }
+}
